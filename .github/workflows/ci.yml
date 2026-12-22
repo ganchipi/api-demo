@@ -1,22 +1,29 @@
+
 name: CI Pipeline
 
 on:
   push:
     branches: [main]
+
   pull_request:
     branches: [main]
 
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{github.ref}}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
     name: Build y Test
     uses: ganchipi/ci-central/.github/workflows/reusable-node-build.yml@main
-    secrets: inherit
+    with:
+      node-version: '22'
 
   matrix:
     name: Compatibilidad de versiones
     uses: ganchipi/ci-central/.github/workflows/reusable-node-matrix.yml@main
-    secrets: inherit
