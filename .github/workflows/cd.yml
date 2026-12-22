@@ -1,0 +1,22 @@
+name: CD Pipeline
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    name: Build, Scan y Deploy
+    if: ${{github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'}}
+    uses: ganchipi/ci-central/.github/workflows/reusable-docker-trivy.yml@main
+    with:
+      image_name: api-demo
+      registry: ghcr.io
+    secrets: inherit

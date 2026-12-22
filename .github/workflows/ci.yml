@@ -1,0 +1,22 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{github.ref}}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build y Test
+    uses: ganchipi/ci-central/.github/workflows/reusable-node-build.yml@main
+    secrets: inherit
+
+  matrix:
+    name: Compatibilidad de versiones
+    uses: ganchipi/ci-central/.github/workflows/reusable-node-matrix.yml@main
+    secrets: inherit
