@@ -33,4 +33,3 @@ jobs:
       registry: ghcr.io
       source_sha: ${{ github.event.workflow_run.head_sha }}
       node-version: '24'
-      gatekeeper_demo: true
