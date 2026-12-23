@@ -194,7 +194,7 @@ La autenticación y el push ocurren únicamente después del escaneo exitoso.
 
 ## 👤 Autora
 
-**Gabriela Laura Anchipi** · [@ganchipi](https://github.com/ganchipi)
+**Gabriela** · [@ganchipi](https://github.com/ganchipi)
 
 TP Integrador — Curso CI/CD — UTN.BA · Diciembre 2026
 
