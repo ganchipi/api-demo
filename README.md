@@ -1,180 +1,208 @@
-# api-demo - Microservicio Express
+# API Demo — Proyecto Integrador CI/CD
 
-[![CI Pipeline](https://github.com/ganchipi/api-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/ganchipi/api-demo/actions/workflows/ci.yml)
-[![CD Pipeline](https://github.com/ganchipi/api-demo/actions/workflows/cd.yml/badge.svg)](https://github.com/ganchipi/api-demo/actions/workflows/cd.yml)
+Aplicación API REST desarrollada con Node.js y Express para
+demostrar la implementación de un pipeline de CI/CD automatizado,
+reutilizable, optimizado y seguro mediante GitHub Actions.
 
-Microservicio Express simple que demuestra la integraci贸n con plantillas corporativas de CI/CD del repositorio [`ganchipi/ci-central`](https://github.com/ganchipi/ci-central).
+**Autora:** Gabriela Laura Anchipi
 
----
+## Arquitectura
 
-## 馃搵 Descripci贸n
+El proyecto utiliza dos repositorios:
 
-API REST minimalista con dos endpoints, dise帽ada como ejemplo de aplicaci贸n para el TP Final del curso CI/CD.
+- [ci-central](https://github.com/ganchipi/ci-central):
+  Composite Actions y workflows reutilizables.
 
-### Endpoints disponibles
+- [api-demo](https://github.com/ganchipi/api-demo):
+  Aplicación consumidora de los workflows centralizados.
 
-| M茅todo | Ruta | Respuesta |
-|--------|------|-----------|
-| `GET` | `/` | `{"message": "CI/CD Pipeline - ganchipi", "version": "1.0.0"}` |
-| `GET` | `/health` | `{"status": "ok", "uptime": <segundos>}` |
+Esta arquitectura permite separar el código de la aplicación
+de la lógica de CI/CD y aplicar el principio DRY.
 
----
+## Tecnologías utilizadas
 
-## 馃殌 Correr localmente
+- Node.js 24.
+- Express.
+- npm.
+- GitHub Actions.
+- Docker y Docker Buildx.
+- Trivy.
+- GitHub Container Registry (GHCR).
 
-### Prerequisitos
+## Ejecución local
 
-- Node.js 20+
-- npm
+Requisitos:
 
-### Instalaci贸n
+- Node.js 24.
+- npm.
+
+Instalar las dependencias:
 
 ```bash
-# Clonar el repositorio
-git clone https://github.com/ganchipi/api-demo.git
-cd api-demo
+npm ci
+```
 
-# Instalar dependencias
-npm install
+Ejecutar los tests:
 
-# Correr tests
+```bash
 npm test
+```
 
-# Iniciar el servidor
+Compilar la aplicación:
+
+```bash
+npm run build
+```
+
+Iniciar la aplicación:
+
+```bash
 npm start
 ```
 
-El servidor quedar谩 disponible en `http://localhost:3000`
+La aplicación utiliza el puerto 3000.
 
-### Probar los endpoints
+Endpoints:
 
-```bash
-# Endpoint ra铆z
-curl http://localhost:3000/
+- GET /
+- GET /health
 
-# Health check
-curl http://localhost:3000/health
+## Integración Continua (CI)
+
+El workflow ci.yml se ejecuta ante:
+
+- Push a main.
+- Pull requests hacia main.
+- Ejecución manual mediante workflow_dispatch.
+
+Consume los siguientes workflows de ci-central:
+
+- reusable-node-build.yml.
+- reusable-node-matrix.yml.
+
+El pipeline realiza:
+
+- Checkout del código.
+- Configuración de Node.js mediante Composite Action.
+- Instalación de dependencias con caché.
+- Ejecución de tests automatizados.
+- Compilación de la aplicación.
+- Validación de compatibilidad con Node.js 22 y 24.
+- Generación de artefactos de compilación.
+
+La configuración concurrency permite cancelar ejecuciones
+anteriores del mismo grupo cuando llega una ejecución nueva.
+
+## Entrega Continua (CD)
+
+El workflow cd.yml se ejecuta mediante workflow_run cuando
+finaliza el pipeline de CI.
+
+El proceso de publicación solo continúa cuando el CI finaliza
+correctamente y corresponde a una ejecución autorizada de main.
+
+Consume el workflow:
+
+- reusable-docker-trivy.yml.
+
+Etapas:
+
+1. Descarga del commit validado por CI.
+2. Construcción local de la imagen Docker.
+3. Escaneo obligatorio de vulnerabilidades con Trivy.
+4. Autenticación en GitHub Container Registry.
+5. Publicación de la imagen escaneada.
+
+## Dockerfile multi-stage
+
+La imagen Docker utiliza dos etapas independientes.
+
+### Builder
+
+- Imagen base Node.js 24 sobre Alpine.
+- Instalación de dependencias mediante npm ci.
+- Compilación de la aplicación.
+- Eliminación de dependencias de desarrollo.
+
+### Production
+
+- Imagen base Alpine.
+- Inclusión del runtime Node.js y de las dependencias productivas.
+- Exclusión de npm y herramientas innecesarias de construcción.
+- Ejecución mediante un usuario sin privilegios de root.
+
+Este dise?o reduce el tama?o de la imagen y la superficie de ataque.
+
+## Security Gate
+
+Trivy analiza las vulnerabilidades del sistema operativo
+y las librerías de la imagen Docker.
+
+La política de seguridad establece:
+
+- Severidad: CRITICAL.
+- Exit code: 1.
+- Evaluación de vulnerabilidades con y sin corrección disponible.
+
+Si se encuentra una vulnerabilidad crítica, el pipeline falla
+antes de publicar la imagen.
+
+El proceso de desarrollo permitió comprobar el funcionamiento
+del Gatekeeper mediante una ejecución fallida real.
+
+Posteriormente se migró a Node.js 24 y se eliminó npm de la
+imagen productiva, obteniendo una ejecución exitosa.
+
+## Publicación y trazabilidad
+
+Registry:
+
+```text
+ghcr.io/ganchipi/api-demo
 ```
 
----
+La imagen se publica con dos tags:
 
-## 馃敡 Integraci贸n CI/CD
+- SHA completo del commit.
+- latest, para la versión correspondiente a main.
 
-Este proyecto consume las plantillas corporativas del repositorio [`ganchipi/ci-central`](https://github.com/ganchipi/ci-central), lo cual permite:
+También se generan metadatos OCI que permiten identificar
+la revisión exacta del código fuente.
 
-- **Configuraci贸n m铆nima:** Solo dos archivos de workflow (ci.yml y cd.yml)
-- **Consistencia:** Mismo proceso de build/test/deploy que otros proyectos de la organizaci贸n
-- **Mantenimiento centralizado:** Las mejoras en ci-central se propagan autom谩ticamente
+## Evidencias de ejecución
 
-### Workflows implementados
+| Ejecución | Resultado | Evidencia |
+|---|---|---|
+| CD Pipeline #9 | Bloqueado | [Ver ejecución](https://github.com/ganchipi/api-demo/actions/runs/51201227162) |
+| CI Pipeline #4 | Exitoso | [Ver ejecución](https://github.com/ganchipi/api-demo/actions/runs/51203925350) |
+| CD Pipeline #10 | Exitoso | [Ver ejecución](https://github.com/ganchipi/api-demo/actions/runs/51204037786) |
 
-#### 1. `ci.yml` - Pipeline de Integraci贸n Continua
+## Conceptos aplicados
 
-Se ejecuta en cada push a `main` y en pull requests.
+- Integración Continua.
+- Entrega Continua.
+- Principio DRY.
+- Composite Actions.
+- Workflows reutilizables.
+- Matrix de versiones.
+- Caché de dependencias.
+- Caché de capas Docker.
+- Concurrencia de pipelines.
+- Docker multi-stage.
+- Security Gate.
+- Gestión de permisos.
+- Trazabilidad mediante Git SHA.
+- Publicación automatizada en GHCR.
 
-**Incluye:**
-- **Build y Test:** Usa `reusable-node-build.yml` con Node.js 20
-  - Checkout del c贸digo
-  - Setup de Node.js con cach茅 de npm
-  - Ejecuci贸n de tests con Jest
-  - Build de la aplicaci贸n (`npm run build`)
-  - Subida del artefacto `dist/`
+## Trabajo Práctico Integrador
 
-- **Compatibilidad de versiones:** Usa `reusable-node-matrix.yml`
-  - Tests en Node.js 18, 20 y 22 en paralelo
-  - Validaci贸n de compatibilidad cross-version
+Proyecto desarrollado como aplicación práctica de los conceptos
+aprendidos durante el curso de CI/CD con GitHub Actions.
 
-#### 2. `cd.yml` - Pipeline de Despliegue Continuo
-
-Se ejecuta manualmente o autom谩ticamente cuando el CI pasa en `main`.
-
-**Incluye:**
-- **Build de imagen Docker:** Usa `reusable-docker-trivy.yml`
-  - Build con Docker Buildx
-  - Escaneo de vulnerabilidades con Trivy (CRITICAL y HIGH)
-  - Push a GitHub Container Registry (GHCR)
-  - Tags: `latest` y `sha-xxxxxxx`
-
----
-
-## 馃惓 Imagen Docker
-
-La imagen est谩 publicada en GitHub Container Registry:
-
-```bash
-# Pull de la imagen
-docker pull ghcr.io/ganchipi/api-demo:latest
-
-# Correr el contenedor
-docker run -p 3000:3000 ghcr.io/ganchipi/api-demo:latest
-```
-
----
-
-## 馃И Testing
-
-Tests implementados con Jest y Supertest:
-
-```bash
-npm test
-```
-
-**Cobertura:**
-- `GET /` retorna 200 y el mensaje correcto
-- `GET /health` retorna 200 y status ok
-
----
-
-## 馃摝 Stack Tecnol贸gico
-
-- **Runtime:** Node.js 20
-- **Framework:** Express.js 4.18
-- **Testing:** Jest 29 + Supertest 7
-- **CI/CD:** GitHub Actions con plantillas de `ganchipi/ci-central`
-- **Registry:** GitHub Container Registry (GHCR)
-- **Seguridad:** Trivy scan en pipeline CD
-
----
-
-## 馃敀 Seguridad
-
-- Escaneo autom谩tico de vulnerabilidades con Trivy en cada build
-- Imagen base: `node:20-alpine` (minimal surface)
-- Multi-stage Dockerfile para reducir tama帽o de imagen
-- Usuario no-root en el contenedor
-
----
-
-## 馃摑 Notas de Implementaci贸n
-
-### Consumo de plantillas externas
-
-Los workflows referencian plantillas del repositorio `ganchipi/ci-central` usando:
-
-```yaml
-uses: ganchipi/ci-central/.github/workflows/WORKFLOW_NAME@main
-```
-
-**Ventajas:**
-- Separaci贸n de responsabilidades (plantillas vs c贸digo de aplicaci贸n)
-- Reutilizaci贸n de l贸gica de CI/CD entre proyectos
-- Actualizaciones centralizadas sin tocar repos de aplicaciones
-
-### Configuraci贸n de permisos
-
-El workflow `cd.yml` requiere permisos para escribir en GHCR:
-
-```yaml
-permissions:
-  contents: read
-  packages: write
-```
-
----
 
 ## 馃懁 Autor
 
-**Gabriela Anchipi** (@ganchipi)  
+**Gabriela** (@ganchipi)  
 TP Final - Curso CI/CD - UTN.BA
 
 ---
