@@ -22,7 +22,7 @@ jobs:
     name: Build y Test
     uses: ganchipi/ci-central/.github/workflows/reusable-node-build.yml@main
     with:
-      node-version: '22'
+      node-version: '24'
 
   matrix:
     name: Compatibilidad de versiones

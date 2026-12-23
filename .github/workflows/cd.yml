@@ -35,4 +35,4 @@ jobs:
       image_name: api-demo
       registry: ghcr.io
       source_sha: ${{ github.event.workflow_run.head_sha }}
-      node-version: '22'
+      node-version: '24'
