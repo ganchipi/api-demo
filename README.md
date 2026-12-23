@@ -7,7 +7,7 @@
 
 API REST desarrollada con Node.js y Express que demuestra la integración con workflows reutilizables, automatización de CI/CD, optimización de builds y controles de seguridad mediante Trivy.
 
-**Autora:** [Gabriela Laura Anchipi (@ganchipi)](https://github.com/ganchipi)
+**Autora:** [Gabriela (@ganchipi)](https://github.com/ganchipi)
 
 ---
 
